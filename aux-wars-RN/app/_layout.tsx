@@ -63,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="auth/login" options={{ headerShown: false }} />
           <Stack.Screen name="auth/signup" options={{ headerShown: false }} />
+          <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
           <Stack.Screen name="session/create" options={{ headerShown: false }} />
           <Stack.Screen name="session/join" options={{ headerShown: false }} />
           <Stack.Screen name="session/lobby" options={{ headerShown: false }} />
