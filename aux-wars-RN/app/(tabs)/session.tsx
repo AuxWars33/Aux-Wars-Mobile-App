@@ -43,18 +43,28 @@ export default function LobbyTabScreen() {
 
   const fetchActiveSessions = async () => {
     if (!user?.id) {
+      console.log('No user ID available, skipping fetch');
       setLoading(false);
       return;
     }
 
     try {
       setLoading(true);
+      console.log('Fetching active sessions for user:', user.id);
+      console.log('User email:', user.email);
+      
+      // Skip user verification - RLS on users table may be blocking queries
+      // User record exists (verified in database), so we can proceed directly to session query
+      console.log('Querying session_participants for user sessions...');
       
       // Get all sessions where user is a participant and status is waiting or active
       const { data: participants, error: participantsError } = await supabase
         .from('session_participants')
         .select('sessionId')
         .eq('userId', user.id);
+      
+      console.log('Session participants query result:', participants);
+      console.log('Participants error:', participantsError);
 
       if (participantsError) throw participantsError;
 
@@ -80,10 +90,14 @@ export default function LobbyTabScreen() {
       if (sessions && sessions.length > 0) {
         const sessionsWithCounts = await Promise.all(
           sessions.map(async (session) => {
-            const { count } = await supabase
+            const { count, error: countError } = await supabase
               .from('session_participants')
               .select('*', { count: 'exact', head: true })
               .eq('sessionId', session.id);
+
+            if (countError) {
+              console.error('Error getting participant count:', countError);
+            }
 
             return {
               ...session,
@@ -94,12 +108,19 @@ export default function LobbyTabScreen() {
 
         setActiveSessions(sessionsWithCounts);
       } else {
+        console.log('No active sessions found');
         setActiveSessions([]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching active sessions:', error);
+      console.error('Error details:', JSON.stringify(error, null, 2));
       setActiveSessions([]);
+      // Don't show alert for empty results, just log
+      if (error?.message && !error.message.includes('timeout')) {
+        console.error('Unexpected error:', error.message);
+      }
     } finally {
+      console.log('Setting loading to false');
       setLoading(false);
     }
   };

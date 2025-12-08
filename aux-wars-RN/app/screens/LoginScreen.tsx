@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -20,8 +20,26 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signIn } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const { signIn, signInWithGoogle, session, loading: authLoading } = useAuth();
   const router = useRouter();
+
+  // Clear loading states when component mounts (in case user navigates back)
+  useEffect(() => {
+    setGoogleLoading(false);
+    setLoading(false);
+  }, []);
+
+  // Clear Google loading when auth state changes (user successfully signs in)
+  useEffect(() => {
+    if (session && !authLoading) {
+      console.log('Session detected in LoginScreen, navigating to home...');
+      setGoogleLoading(false);
+      setLoading(false);
+      // Navigate to home screen when session is detected
+      router.replace('/(tabs)');
+    }
+  }, [session, authLoading, router]);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -38,6 +56,22 @@ export default function LoginScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+      // Note: Navigation will happen automatically via onAuthStateChange
+      // The loading state will be cleared by the useEffect that watches session changes
+      // Don't navigate here immediately - let the auth state change handle it
+    } catch (error: any) {
+      console.error('Google login error:', error);
+      setGoogleLoading(false); // Clear loading on error
+      Alert.alert('Google Sign In Failed', error.message || 'Failed to sign in with Google');
+    }
+    // Note: We don't use finally here because the OAuth flow might redirect away
+    // The useEffect hooks will handle clearing the loading state
   };
 
   return (
@@ -109,6 +143,29 @@ export default function LoginScreen() {
             onPress={() => Alert.alert('Coming Soon', 'Password reset feature coming soon!')}
           >
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
+
+          {/* Divider */}
+          <View style={styles.dividerContainer}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>OR</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Google Sign In Button */}
+          <TouchableOpacity
+            style={[styles.googleButton, googleLoading && styles.googleButtonDisabled]}
+            onPress={handleGoogleLogin}
+            disabled={googleLoading || loading}
+          >
+            {googleLoading ? (
+              <ActivityIndicator color="#2D1B2E" />
+            ) : (
+              <>
+                <Ionicons name="logo-google" size={20} color="#2D1B2E" />
+                <Text style={styles.googleButtonText}>Continue with Google</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -213,6 +270,42 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#8B4049',
     fontWeight: '500',
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 24,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E8D5C4',
+  },
+  dividerText: {
+    marginHorizontal: 16,
+    fontSize: 14,
+    color: '#666',
+    fontWeight: '500',
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFBF5',
+    borderRadius: 12,
+    height: 56,
+    borderWidth: 2,
+    borderColor: '#E8D5C4',
+    marginTop: 8,
+    gap: 12,
+  },
+  googleButtonDisabled: {
+    opacity: 0.6,
+  },
+  googleButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2D1B2E',
   },
   footer: {
     flexDirection: 'row',
